@@ -241,3 +241,7 @@ for _plugin in zsh-autosuggestions zsh-syntax-highlighting; do
   [[ -f $HOMEBREW_PREFIX/share/$_plugin/$_plugin.zsh ]] && source $HOMEBREW_PREFIX/share/$_plugin/$_plugin.zsh
 done
 unset _plugin
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/va/.local/bin:$PATH"
