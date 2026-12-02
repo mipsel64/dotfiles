@@ -1,7 +1,7 @@
 ---
-description: Read-only council reviewer on Gemini 4 Carbon (high effort) for design brainstorming and code review.
+description: Read-only council reviewer on Gemini 4 Neon (xhigh effort) for design brainstorming and code review.
 mode: subagent
-model: google/gemini-4-carbon#high
+model: google/gemini-4-neon#xhigh
 permissions:
   - { action: edit, resource: "*", effect: deny }
 ---

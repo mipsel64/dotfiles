@@ -11,7 +11,7 @@
   "agents": {
     "build": { "model": "claude-agent/claude-opus-5-5#xhigh" },
     "plan": { "model": "claude-agent/claude-opus-5-5#xhigh" },
-    "general": { "model": "openai/gpt-6.2-sol" },
+    "general": { "model": "google/gemini-4-neon#high" },
     "explore": { "model": "claude-agent/haiku" },
     "title": { "model": "claude-agent/haiku" }
   },
