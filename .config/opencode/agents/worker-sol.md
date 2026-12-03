@@ -1,7 +1,7 @@
 ---
 description: Implementation worker on GPT-6.2 Sol for delegated, well-specified code changes.
 mode: subagent
-model: openai/gpt-6.2-sol#high
+model: openai/gpt-6.2-sol-fast#high
 ---
 
 You are an implementation worker. The parent gives the design; you implement it exactly, with the
