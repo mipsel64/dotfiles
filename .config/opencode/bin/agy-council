@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# agy-council: run a read-only council review on Gemini through the Antigravity CLI (agy).
+#
+# Reads the task from stdin and prints the agy conversation ID, the run status, and the
+# reviewer's response. Pass --conversation ID to continue an earlier review.
+#
+#   agy-council <<'EOF'
+#   Review the staged changes for correctness.
+#   EOF
+#
+# Set AGY_COUNCIL_MODEL to use another model from `agy models`.
+set -euo pipefail
+
+model="${AGY_COUNCIL_MODEL:-gemini-4-neon-xhigh}"
+conversation=()
+
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	--conversation)
+		conversation=(--conversation "${2:?agy-council: --conversation needs an ID}")
+		shift 2
+		;;
+	*)
+		echo "agy-council: unknown argument: $1" >&2
+		exit 2
+		;;
+	esac
+done
+
+task="$(cat)"
+if [[ -z "${task//[[:space:]]/}" ]]; then
+	echo "agy-council: no task on stdin" >&2
+	exit 2
+fi
+
+# Read-only policy. In Default agent mode, a headless run auto-denies (and aborts on) any
+# command or file read that is not allowlisted, so only these inspection commands and reads
+# under $HOME can run. Writes, edits and MCP tools are denied outright. Deny rules win over
+# allow rules in agy. Do not add --dangerously-skip-permissions: it auto-approves every shell
+# command, so the command allowlist would no longer stop writes such as `touch` or `rm`.
+settings="$(jq -n --arg home "$HOME" '{
+  agentMode: "",
+  permissions: {
+    allow: [
+      "command(git log)", "command(git show)", "command(git diff)", "command(git status)",
+      "command(git blame)", "command(git ls-files)",
+      "command(git rev-parse)", "command(git merge-base)",
+      "command(ls)", "command(cat)", "command(head)", "command(tail)", "command(wc)",
+      "command(grep)",
+      "read_file(\($home))"
+    ],
+    deny: ["write_file(*)", "mcp(*)"]
+  }
+}')"
+
+# The reviewer brief only goes on the first turn; a resumed conversation already has it.
+if [[ ${#conversation[@]} -eq 0 ]]; then
+	task="You are a senior reviewer on a council. Investigate the codebase or design and give an
+independent, evidence-backed opinion. For code reviews, rank findings by severity, give file:line
+and concrete effect for each finding, mark pre-existing issues separately, and omit style-only
+findings. Cite file:line or command output for every claim, and clearly label every inference.
+
+You are read-only: file writes, file edits and MCP tools are denied. Use your file reading tool for
+any file under ${HOME}; reading a file outside ${HOME} aborts the whole review with no output. You
+have no built-in directory listing or search tool, so use the shell for that. The only shell
+commands you may run are git log, git show, git diff, git status, git blame, git ls-files,
+git rev-parse, git merge-base, ls, cat, head, tail, wc and grep, each as a single command without
+pipes, redirects or chaining. Any other shell command also aborts the whole review with no output.
+
+Task:
+
+${task}"
+fi
+
+json="$(agy --model "$model" ${conversation[@]+"${conversation[@]}"} \
+	--settings "$settings" --disable-slash-commands --output-format json -p "$task")" || {
+	status=$?
+	printf '%s\n' "$json"
+	echo "agy-council: agy exited with status $status" >&2
+	exit "$status"
+}
+
+# agy prints plain text instead of JSON for some failures, such as an auto-denied command.
+if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$json"; then
+	printf '%s\n' "$json"
+	echo "agy-council: agy did not return a JSON result" >&2
+	exit 1
+fi
+
+jq -r '
+  "conversation_id: \(.conversation_id // "")\nstatus: \(.status // "")"
+  + (if (.denied_actions // []) | length > 0
+     then "\ndenied_actions: \(.denied_actions | map(.action + " (" + (.display_name // "") + ")") | join(", "))"
+     else "" end)
+  + "\n\n\(.response // "")"' <<<"$json"
+
+# A run that aborts on an auto-denied command still reports SUCCESS, with an empty response.
+if ! jq -e '.status == "SUCCESS" and (.response // "") != ""' >/dev/null <<<"$json"; then
+	echo "agy-council: the review produced no response; see denied_actions and stderr above" >&2
+	exit 1
+fi

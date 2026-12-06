@@ -9,6 +9,8 @@ tmux.conf|s|.tmux.conf
 .config/opencode/opencode.json|s|
 .config/opencode/tui.json|s|
 .config/opencode/agents|s|
+.config/opencode/bin/agy-council|s|.local/bin/agy-council
+.config/opencode/bin/agy-worker|s|.local/bin/agy-worker
 config.fish|s|.config/fish/config.fish
 zshrc|s|.zshrc
 alacritty.toml|s|.alacritty.toml

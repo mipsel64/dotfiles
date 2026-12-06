@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# agy-worker: run a delegated implementation task on Gemini through the Antigravity CLI (agy).
+#
+# The first argument picks the worker, which fixes the model and reasoning effort:
+#   neon      Gemini 4 Neon at high effort (never xhigh)
+#   hydrogen  Gemini 4 Hydrogen at xhigh effort
+#
+# Reads the task from stdin and prints the agy conversation ID, the run status, and the worker's
+# report. Pass --conversation ID to continue an earlier task. The current directory is the agy
+# workspace, so run it from the project the task changes.
+#
+#   agy-worker neon <<'EOF'
+#   Add a --dry-run flag to deploy.sh.
+#   EOF
+set -euo pipefail
+
+case "${1:-}" in
+neon) model=gemini-4-neon-high effort=high ;;
+hydrogen) model=gemini-4-hydrogen-xhigh effort=xhigh ;;
+*)
+	echo "usage: agy-worker neon|hydrogen [--conversation ID] <task" >&2
+	exit 2
+	;;
+esac
+shift
+
+conversation=()
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	--conversation)
+		conversation=(--conversation "${2:?agy-worker: --conversation needs an ID}")
+		shift 2
+		;;
+	*)
+		echo "agy-worker: unknown argument: $1" >&2
+		exit 2
+		;;
+	esac
+done
+
+task="$(cat)"
+if [[ -z "${task//[[:space:]]/}" ]]; then
+	echo "agy-worker: no task on stdin" >&2
+	exit 2
+fi
+
+# Auto mode approves edits inside the workspace, runs commands in the terminal sandbox, and has a
+# separate agent review commands that would leave the sandbox. A headless run cannot ask a human,
+# so any action that still needs approval (such as overwriting a file outside the workspace or a
+# destructive git command) cancels the whole run with an empty response. Explicit deny rules only
+# fail the one call and let the run continue. If Auto mode is unavailable, agy falls back to
+# Default mode, which denies every command that is not allowlisted, so the run fails closed. Do
+# not add --dangerously-skip-permissions: it turns off the sandbox and the review.
+settings='{"agentMode":"auto","permissions":{"deny":["command(git push)","mcp(*)"]}}'
+
+# The worker brief only goes on the first turn; a resumed conversation already has it.
+if [[ ${#conversation[@]} -eq 0 ]]; then
+	task="You are an implementation worker. The parent gives the design and requirements; implement
+them exactly with the smallest complete change. Do not commit or change git state unless the task
+explicitly instructs you to. Do not refactor or modify code outside the assigned scope. Add doc
+comments for added or changed items, and use inline comments only for a non-obvious why in one or
+two lines. If a requirement or test contradicts the specification or codebase, report it with
+file:line instead of guessing. Verify your changes with relevant checks, and report what you
+changed, the commands you ran with their results, and file:line citations.
+
+You run headless, so nobody can approve a tool call. File edits inside the workspace (${PWD}) and
+commands in the terminal sandbox run without approval. An action that needs approval cancels the
+whole run and discards your report, so do not write, edit or delete files outside ${PWD}, and do
+not run destructive commands such as git reset --hard, git clean, git checkout -- <path> or
+rm -rf. git push and MCP tools are denied.
+
+Task:
+
+${task}"
+fi
+
+json="$(agy --model "$model" --effort "$effort" ${conversation[@]+"${conversation[@]}"} \
+	--settings "$settings" --disable-slash-commands --output-format json -p "$task")" || {
+	status=$?
+	printf '%s\n' "$json"
+	echo "agy-worker: agy exited with status $status" >&2
+	exit "$status"
+}
+
+# agy prints plain text instead of JSON for some failures.
+if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$json"; then
+	printf '%s\n' "$json"
+	echo "agy-worker: agy did not return a JSON result" >&2
+	exit 1
+fi
+
+jq -r '
+  "conversation_id: \(.conversation_id // "")\nstatus: \(.status // "")"
+  + (if (.denied_actions // []) | length > 0
+     then "\ndenied_actions: \(.denied_actions | map(.action + " (" + (.display_name // "") + ")") | join(", "))"
+     else "" end)
+  + "\n\n\(.response // "")"' <<<"$json"
+
+# A run cancelled by a denied approval still reports SUCCESS, with an empty response.
+if ! jq -e '.status == "SUCCESS" and (.response // "") != ""' >/dev/null <<<"$json"; then
+	echo "agy-worker: the run was cancelled with no report, most likely because an action needed" \
+		"approval (see denied_actions above). Changes made before that stay on disk; check" \
+		"git status, or resume with --conversation to ask the worker what it finished." >&2
+	exit 1
+fi

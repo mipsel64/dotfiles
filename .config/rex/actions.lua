@@ -43,29 +43,49 @@ return function(tab_history)
     return out
   end
 
+  -- TEMP DEBUG TRACE (remote pane_swap); remove after diagnosis.
+  local trace_path = os.getenv("TMPDIR") .. "rex-action-trace.jsonl"
+  local function trace(t)
+    t.t = os.time()
+    local f = io.open(trace_path, "a")
+    if f then
+      f:write((rex.json.encode(t) or "encode-failed") .. "\n")
+      f:close()
+    end
+  end
+
   rex.action {
     name = "pane_swap",
     title = "Swap Pane",
     args = { delta = "integer" },
     run = function(ctx, args)
+      local ok_servers, servers = pcall(function() return rex.servers() end)
+      trace { ev = "pane_swap.enter", ctx = ctx, args = args, servers = ok_servers and servers or tostring(servers) }
       local view, err = rex.session.view {}
+      trace { ev = "pane_swap.view", ok = view ~= nil, err = err, active = view and view.active_window_id }
       if not view then error(err, 0) end
       for _, window in ipairs(view.windows) do
         for _, layer in ipairs(window.layers) do
           local order = block_order(layer.layout or {}, {})
           for i, id in ipairs(order) do
             if id == ctx.block_id then
-              if #order < 2 then return end
+              if #order < 2 then
+                trace { ev = "pane_swap.single" }
+                return
+              end
+              local other = order[(i - 1 + args.delta) % #order + 1]
               local _, err = rex.session.swap_blocks {
                 block_id = id,
-                other_block_id = order[(i - 1 + args.delta) % #order + 1],
+                other_block_id = other,
               }
+              trace { ev = "pane_swap.swap", block = id, other = other, err = err }
               if err then error(err, 0) end
               return
             end
           end
         end
       end
+      trace { ev = "pane_swap.nomatch", block = ctx.block_id }
     end,
   }
 end
