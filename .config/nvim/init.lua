@@ -92,24 +92,31 @@ vim.opt.listchars = "tab:^ ,nbsp:¬,extends:»,precedes:«,trail:•"
 -- prevent override buffer to system clipboard
 vim.opt.clipboard = ""
 
---- Builds a `vim.g.clipboard` provider for Rex terminals, which copies to every
---- clipboard that can be the user's: the host pasteboard (pbcopy) and the Rex
---- client (OSC 52), which can be on another device. Use it only when pbcopy exists.
---- Paste reads only the host pasteboard, so it never waits for an OSC 52 reply.
---- Both registers send the OSC 52 "c" target because macOS has one pasteboard.
---- @return table provider A dict for `vim.g.clipboard`.
 local function rex_clipboard()
   local pbcopy = { "env", "-u", "LC_ALL", "LC_CTYPE=UTF-8", "pbcopy" }
   local pbpaste = { "env", "-u", "LC_ALL", "LC_CTYPE=UTF-8", "pbpaste" }
   local osc52_copy = require("vim.ui.clipboard.osc52").copy("+")
 
-  --- Copies `lines` to the host pasteboard, then sends them to the Rex client.
-  --- A pbcopy failure shows a warning and does not stop the OSC 52 copy.
-  --- @param lines string[]
   local function copy(lines)
-    local result = vim.system(pbcopy, { stdin = table.concat(lines, "\n") }):wait(2000)
-    if result.code ~= 0 then
-      vim.notify("clipboard: pbcopy failed: " .. vim.trim(result.stderr or ""), vim.log.levels.WARN)
+    local host_lines = {}
+    for i, line in ipairs(lines) do
+      -- Send NUL as NUL, like Neovim's built-in pbcopy provider; a plain join makes it a line break.
+      host_lines[i] = (line:gsub("\n", "\0"))
+    end
+    -- vim.system raises when the command cannot start; catch only that, not a Ctrl-C in wait().
+    local started, proc = pcall(vim.system, pbcopy, { stdin = table.concat(host_lines, "\n") })
+    if not started then
+      vim.notify("clipboard: pbcopy failed: " .. tostring(proc), vim.log.levels.WARN)
+    else
+      local result = proc:wait(2000)
+      if result.code ~= 0 or (result.signal or 0) ~= 0 then
+        local msg = ("clipboard: pbcopy failed (code %d, signal %d): %s"):format(
+          result.code or -1,
+          result.signal or 0,
+          vim.trim(result.stderr or "")
+        )
+        vim.notify(msg, vim.log.levels.WARN)
+      end
     end
     -- Send OSC 52 last, like opencode: the Rex client is the clipboard the user sees.
     osc52_copy(lines)
@@ -129,11 +136,12 @@ if vim.env.TMUX then
   over_ssh = vim.fn.system({ "tmux", "show-environment", "SSH_CONNECTION" }):match("^SSH_CONNECTION=")
 end
 -- Rex clients connect through the Rex server, not ssh, so a Rex terminal has no SSH_* variables.
--- FIXME: tmux started outside Rex and attached from Rex has no REX_BLOCK, so copies go only to pbcopy.
+-- FIXME: a tmux pane keeps the environment of its start. A pane opened before a Rex attach copies
+-- only to pbcopy; a pane with REX_BLOCK keeps the OSC 52 copy after a local attach.
 local in_rex = vim.env.TERM_PROGRAM == "rex" or vim.env.REX_BLOCK ~= nil
 if over_ssh then
   vim.g.clipboard = "osc52"
-elseif in_rex and vim.fn.executable("pbcopy") == 1 then
+elseif in_rex and vim.fn.executable("pbcopy") == 1 and vim.fn.executable("pbpaste") == 1 then
   vim.g.clipboard = rex_clipboard()
 elseif in_rex then
   vim.g.clipboard = "osc52"
