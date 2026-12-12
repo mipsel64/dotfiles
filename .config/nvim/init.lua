@@ -510,6 +510,7 @@ require("lazy").setup {
       },
     },
   },
+  { 'sindrets/diffview.nvim' },
   { "f-person/git-blame.nvim" },
   {
     "obsidian-nvim/obsidian.nvim",

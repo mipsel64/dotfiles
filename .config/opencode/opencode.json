@@ -7,7 +7,6 @@
     "keep": { "tokens": 40000 }
   },
   "plugins": ["superpowers@git+https://github.com/obra/superpowers.git"],
-  "instructions": ["~/projects/personal/AGENTS.md"],
   "skills": [
     "~/.pi/agent/git/github.com/addyosmani/agent-skills/skills",
     "~/.omp/plugins/node_modules/ecc-universal/skills"
