@@ -1,7 +1,7 @@
 ---
 description: Read-only council reviewer on GPT-6.2 Astra (max effort) for design brainstorming and code review.
 mode: subagent
-model: openai/gpt-6.2-astra-fast#max
+model: openai/gpt-6.3-astra#max
 permissions:
   - { action: edit, resource: "*", effect: deny }
 ---
