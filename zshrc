@@ -111,7 +111,7 @@ alias coder="code --remote=ssh-remote+dev.remote"
 (( $+commands[batcat] )) && alias bat="batcat" # Debian names it batcat
 alias oc="opencode"
 alias cld="claude"
-alias gauth='gcloud auth login --update-adc'
+alias gauth='gcloud auth login --update-adc --no-launch-browser'
 
 ## Minikube
 alias mkk="minikube kubectl --"
