@@ -1,5 +1,5 @@
 ---
-description: Implementation worker on Claude Opus 5.5 for delegated code changes that are large, cross-cutting, or hard to get right.
+description: Implementation worker on Claude Opus for delegated code changes that are large, cross-cutting, or hard to get right.
 mode: subagent
 model: claude-agent/opus#xhigh
 ---

@@ -245,3 +245,6 @@ unset _plugin
 
 # Added by Antigravity CLI installer
 export PATH="/Users/va/.local/bin:$PATH"
+
+# opencode
+export PATH=/Users/cooper/.opencode/bin:$PATH

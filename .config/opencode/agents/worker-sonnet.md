@@ -1,5 +1,5 @@
 ---
-description: Light implementation worker on Claude Sonnet 5.5 for simple, well-specified code changes. Use worker-sol for larger or harder tasks.
+description: Light implementation worker on Claude Sonnet for simple, well-specified code changes. Use worker-sol for larger or harder tasks.
 mode: subagent
 model: claude-agent/sonnet
 ---
