@@ -29,6 +29,7 @@ path=(
   /usr/local/sbin
   $path
   $HOMEBREW_PREFIX/share/google-cloud-sdk/bin
+  /Users/cooper/.hunk/bin
 )
 path=($^path(N-/)) # drop missing dirs
 
@@ -248,3 +249,6 @@ export PATH="/Users/va/.local/bin:$PATH"
 
 # opencode
 export PATH=/Users/cooper/.opencode/bin:$PATH
+
+# Added by the Hunk installer (https://hunk.dev)
+export PATH='/Users/cooper/.hunk/bin':"$PATH"

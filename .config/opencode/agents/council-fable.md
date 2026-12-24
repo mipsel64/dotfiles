@@ -1,7 +1,7 @@
 ---
 description: Read-only council reviewer on Claude Fable 5.2 (xhigh effort) for design brainstorming and code review.
 mode: subagent
-model: claude-agent/fable#xhigh
+model: claude-agent/fable
 permissions:
   - { action: edit, resource: "*", effect: deny }
 ---

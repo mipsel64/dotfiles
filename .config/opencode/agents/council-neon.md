@@ -1,7 +1,7 @@
 ---
 description: Read-only council reviewer on Gemini 4 Neon (xhigh effort) for design brainstorming and code review.
 mode: subagent
-model: google-ai-plan/gemini-4-neon#xhigh
+model: google-ai-plan/gemini-4-neon
 permissions:
   - { action: edit, resource: "*", effect: deny }
 ---
