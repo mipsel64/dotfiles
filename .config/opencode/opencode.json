@@ -6,8 +6,10 @@
     "buffer": "6%",
     "keep": { "tokens": 40000 }
   },
-  "plugins": [
-    "superpowers@git+https://github.com/obra/superpowers.git#22f0b463e7a5e579904dd6211a520321035526f7"
+  "plugins": ["superpowers@git+https://github.com/obra/superpowers.git#22f0b463e7a5e579904dd6211a520321035526f7"],
+  "skills": [
+    "~/.pi/agent/git/github.com/addyosmani/agent-skills/skills",
+    "~/.omp/plugins/node_modules/ecc-universal/skills"
   ],
   "skills": ["~/.pi/agent/git/github.com/addyosmani/agent-skills/skills"],
   "agents": {

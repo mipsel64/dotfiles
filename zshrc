@@ -29,7 +29,8 @@ path=(
   /usr/local/sbin
   $path
   $HOMEBREW_PREFIX/share/google-cloud-sdk/bin
-  /Users/cooper/.hunk/bin
+  ~/.hunk/bin
+  ~/.opencode/bin
 )
 path=($^path(N-/)) # drop missing dirs
 
@@ -243,12 +244,3 @@ for _plugin in zsh-autosuggestions zsh-syntax-highlighting; do
 done
 unset _plugin
 
-
-# Added by Antigravity CLI installer
-export PATH="/Users/va/.local/bin:$PATH"
-
-# opencode
-export PATH=/Users/cooper/.opencode/bin:$PATH
-
-# Added by the Hunk installer (https://hunk.dev)
-export PATH='/Users/cooper/.hunk/bin':"$PATH"
