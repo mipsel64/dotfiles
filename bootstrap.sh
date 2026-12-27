@@ -31,11 +31,8 @@ main() {
   done
 
   echo "==> dotfiles"
-  if [ -d "$DOTFILES/.git" ]; then
-    git -C "$DOTFILES" pull -q --ff-only
-  else
-    git clone -q --depth 1 https://github.com/mipsel64/dotfiles.git "$DOTFILES"
-  fi
+  # The commit with the settings to use. lj.m64.sh is pinned too: after a change here, point it at the new commit.
+  pinned mipsel64/dotfiles 88e581ec6728e02042bfe1ed0a5879679ac0b90e "$DOTFILES"
 
   echo "==> oh-my-zsh"
   pinned ohmyzsh/ohmyzsh 85eb471f60886ff4344dc7ede65b247640ccb287 "$OMZ"
@@ -56,7 +53,7 @@ main() {
   fi
   mkdir -p "$HOME/.cache"
   nvim --headless "+Lazy! restore" +qa </dev/null >"$HOME/.cache/bootstrap-nvim.log" 2>&1
-  git -C "$DOTFILES" checkout -q "$lock" # lazy.nvim rewrites it, which would block the next pull
+  git -C "$DOTFILES" checkout -q "$lock" # lazy.nvim rewrites it, which would block the next checkout
 
   printf '\nDone. Run: exec zsh\n'
 }
