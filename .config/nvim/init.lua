@@ -401,6 +401,9 @@ vim.o.autochdir = false
 
 vim.g.base46_cache = vim.fn.stdpath "data" .. "/base46_cache/"
 
+-- No compiler means a bare remote box: skip parser builds, LSP installs and Copilot there.
+local has_cc = vim.fn.executable("cc") == 1
+
 -------------------------------------------------------------------------------
 --
 -- plugin configuration
@@ -514,6 +517,7 @@ require("lazy").setup {
   { "f-person/git-blame.nvim" },
   {
     "obsidian-nvim/obsidian.nvim",
+    cond = vim.fn.isdirectory(vim.fn.expand("~/vaults")) == 1, -- setup fails with no vault
     version = "*",
     opts = {
       legacy_commands = false,
@@ -573,7 +577,9 @@ require("lazy").setup {
         'typst'
       }
 
-      require('nvim-treesitter').install(parsers)
+      if has_cc then
+        require('nvim-treesitter').install(parsers)
+      end
 
       vim.api.nvim_create_autocmd('FileType', {
         callback = function(args)
@@ -745,7 +751,7 @@ require("lazy").setup {
         'nvim-telescope/telescope-fzf-native.nvim',
         build = 'make',
         cond = function()
-          return vim.fn.executable 'make' == 1
+          return has_cc and vim.fn.executable 'make' == 1
         end,
       },
       { 'nvim-telescope/telescope-ui-select.nvim' },
@@ -843,7 +849,7 @@ require("lazy").setup {
     "williamboman/mason-lspconfig.nvim",
     config = function()
       require("mason-lspconfig").setup {
-        ensure_installed = { "lua_ls", "terraformls", "gopls", "ruff", "rust_analyzer" },
+        ensure_installed = has_cc and { "lua_ls", "terraformls", "gopls", "ruff", "rust_analyzer" } or {},
         -- rustaceanvim starts rust-analyzer; a second client from here would duplicate it
         automatic_enable = { exclude = { "rust_analyzer" } },
       }
@@ -1193,6 +1199,7 @@ require("lazy").setup {
   -- GitHub Copilot
   {
     "zbirenbaum/copilot.lua",
+    cond = has_cc,
     event = "InsertEnter",
     config = function()
       require("copilot").setup({

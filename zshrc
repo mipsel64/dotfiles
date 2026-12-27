@@ -5,6 +5,10 @@ export GPG_TTY=$TTY
 export EDITOR=nvim
 export LC_ALL=en_US.UTF-8
 export LANG=en_US.UTF-8
+# Slim Linux images have only C.UTF-8
+if [[ $OSTYPE == linux* ]] && ! locale -a 2>/dev/null | grep -qi "^en_US\.utf"; then
+  export LC_ALL=C.UTF-8 LANG=C.UTF-8
+fi
 export USE_GKE_GCLOUD_AUTH_PLUGIN=True
 export CONFIG_DIR=$HOME/.config
 export HOMEBREW_NO_AUTO_UPDATE=1
@@ -87,7 +91,7 @@ alias vc="vault-converter"
 alias wk="watch kubectl"
 alias vk="viddy -n1 kubectl"
 alias oapp="open -a"
-alias ll="eza -lag"
+(( $+commands[eza] )) && alias ll="eza -lag" # else the ll of Oh My Zsh
 alias tiga="tig --all"
 alias dc="docker-compose"
 alias dcu="dc up"
@@ -196,6 +200,8 @@ pbpaste() {
   else xsel --clipboard --output
   fi
 }
+
+[[ $OSTYPE == linux* ]] && (( $+commands[mise] )) && eval "$(mise activate zsh)"
 
 ## nvm: Homebrew's nvm, loaded on first use to keep startup fast
 export NVM_DIR=~/.nvm
